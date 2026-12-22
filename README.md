@@ -62,6 +62,7 @@ El contenedor sirve la versión web. Los builds nativos de iOS y Android contin�
 - Perfil: nombre, usuario, contraseña, foto y tema claro/oscuro.
 - Administración: creación de cuentas y generación de contraseña provisional.
 - Identidad visual: logo de hanger + estrella integrado en el login, encabezado, favicon, splash e ícono de Expo.
+- Versión web: navegación lateral fija, encabezado de escritorio, menú activo y tarjeta de cuenta; en móvil se conserva la barra inferior.
 
 ## Siguiente paso para producción
 
