@@ -11,6 +11,25 @@ npx expo start
 
 También están disponibles `npm run android`, `npm run ios` y `npm run web`.
 
+## Ejecutar con Docker
+
+La imagen Docker construye la versión web de Expo y la sirve con Nginx:
+
+```bash
+docker compose up --build
+```
+
+Después abre `http://localhost:8080`.
+
+También puedes construir y ejecutar manualmente:
+
+```bash
+docker build -t outfit-planner .
+docker run --rm -p 8080:80 outfit-planner
+```
+
+El contenedor sirve la versión web. Los builds nativos de iOS y Android continúan ejecutándose con Expo/EAS desde el entorno correspondiente.
+
 ## Cuentas demo
 
 - Usuario: `demo` / `1234`
