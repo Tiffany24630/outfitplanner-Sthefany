@@ -11,6 +11,23 @@ npx expo start
 
 También están disponibles `npm run android`, `npm run ios` y `npm run web`.
 
+## Probar Android e iOS
+
+Para probar en un teléfono real instala **Expo Go** desde Google Play o App Store y ejecuta:
+
+```bash
+npm install
+npx expo start
+```
+
+Escanea el código QR desde Expo Go. El teléfono y el equipo deben estar en la misma red Wi-Fi. Si la red bloquea la conexión, usa:
+
+```bash
+npx expo start --tunnel
+```
+
+Para Android también puedes abrir un emulador con Android Studio y ejecutar `npm run android`. Para el simulador de iOS se necesita macOS con Xcode y ejecutar `npm run ios`; en Windows, la alternativa práctica para probar iOS es un iPhone físico con Expo Go o un build remoto con Expo/EAS.
+
 ## Ejecutar con Docker
 
 La imagen Docker construye la versión web de Expo y la sirve con Nginx:
