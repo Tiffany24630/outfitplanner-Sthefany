@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Outfit Planner",
+    "slug": "outfit-planner",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": { "backgroundColor": "#f7f3ef" },
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.outfitplanner.app" },
+    "android": { "package": "com.outfitplanner.app" }
+  }
+}
