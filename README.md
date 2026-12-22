@@ -60,6 +60,7 @@ El contenedor sirve la versión web. Los builds nativos de iOS y Android contin�
 - Outfits: nombre, descripción, etiqueta y selección de prendas.
 - Calendario mensual: asignación de uno o más outfits por fecha y nota opcional.
 - Perfil: nombre, usuario, contraseña, foto y tema claro/oscuro.
+- Personalización visual: tema claro/oscuro y cuatro paletas de color (Terracota, Salvia, Ciruela y Océano), persistidas localmente.
 - Administración: creación de cuentas y generación de contraseña provisional.
 - Identidad visual: logo de hanger + estrella integrado en el login, encabezado, favicon, splash e ícono de Expo.
 - Versión web: navegación lateral fija, encabezado de escritorio, menú activo y tarjeta de cuenta; en móvil se conserva la barra inferior.
