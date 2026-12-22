@@ -5,7 +5,9 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "splash": { "backgroundColor": "#f7f3ef" },
+    "icon": "./assets/icon.png",
+    "splash": { "image": "./assets/icon.png", "resizeMode": "contain", "backgroundColor": "#f1e2dc" },
+    "web": { "favicon": "./assets/icon.png", "name": "Outfit Planner · Sthefany SalSua", "shortName": "Outfit Planner" },
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.outfitplanner.app" },
     "android": { "package": "com.outfitplanner.app" }
   }

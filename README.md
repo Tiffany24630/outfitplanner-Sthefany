@@ -61,6 +61,7 @@ El contenedor sirve la versión web. Los builds nativos de iOS y Android contin�
 - Calendario mensual: asignación de uno o más outfits por fecha y nota opcional.
 - Perfil: nombre, usuario, contraseña, foto y tema claro/oscuro.
 - Administración: creación de cuentas y generación de contraseña provisional.
+- Identidad visual: logo de hanger + estrella integrado en el login, encabezado, favicon, splash e ícono de Expo.
 
 ## Siguiente paso para producción
 
