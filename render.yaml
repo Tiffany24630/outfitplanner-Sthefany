@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: outfitplanner-web
+    runtime: static
+    branch: main
+    buildCommand: npm install && npm run build:web
+    staticPublishPath: ./dist
+    pullRequestPreviewsEnabled: true
+    headers:
+      - path: /*.js
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*.css
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -47,6 +47,12 @@ docker run --rm -p 8080:80 outfit-planner
 
 El contenedor sirve la versión web. Los builds nativos de iOS y Android continúan ejecutándose con Expo/EAS desde el entorno correspondiente.
 
+## Publicar la web
+
+El repositorio incluye `vercel.json` y `render.yaml` con el build de Expo web (`npm run build:web`) y la carpeta publicada (`dist`). En Vercel importa el repositorio desde GitHub y conserva esos valores. En Render crea un **Static Site**, conecta el mismo repositorio y usa `main`; el blueprint `render.yaml` deja configurado el build automáticamente.
+
+Neon es una base de datos PostgreSQL, no un hosting para este frontend. La versión actual guarda los datos localmente con AsyncStorage. Para conectar Neon de forma segura hace falta añadir una API/backend con autenticación y usar `DATABASE_URL` solo en ese servidor; nunca se debe poner la cadena de conexión de Neon en `App.tsx` ni en variables públicas del frontend.
+
 ## Cuentas demo
 
 - Usuario: `demo` / `1234`

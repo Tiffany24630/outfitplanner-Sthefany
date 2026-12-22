@@ -7,7 +7,7 @@
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "splash": { "image": "./assets/icon.png", "resizeMode": "contain", "backgroundColor": "#f1e2dc" },
-    "web": { "favicon": "./assets/icon.png", "name": "Outfit Planner · Sthefany SalSua", "shortName": "Outfit Planner" },
+    "web": { "output": "single", "favicon": "./assets/icon.png", "name": "Outfit Planner · Sthefany SalSua", "shortName": "Outfit Planner" },
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.outfitplanner.app" },
     "android": { "package": "com.outfitplanner.app" }
   }
