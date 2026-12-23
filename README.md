@@ -68,6 +68,9 @@ Neon es una base de datos PostgreSQL, no un hosting para este frontend. La versi
 - Perfil: nombre, usuario, contraseña, foto y tema claro/oscuro.
 - Personalización visual: tema claro/oscuro y cuatro paletas de color (Terracota, Salvia, Ciruela y Océano), persistidas localmente.
 - Fondo personalizado: el usuario puede subir una imagen, verla ajustada a pantalla completa con recorte proporcional y una capa de contraste para mantener legible el contenido; también puede cambiarla o quitarla.
+- Armario visual: se puede quitar la imagen de una prenda sin borrar la prenda, y las tarjetas muestran las fotos con ajuste tipo catálogo.
+- Maniquí / probador: nueva sección para seleccionar hasta tres prendas y construir una vista previa visual del look.
+- Fondo de navegación: la barra inferior móvil y la barra lateral web pueden usar una imagen independiente con contraste automático.
 - Administración: creación de cuentas y generación de contraseña provisional.
 - Identidad visual: logo de hanger + estrella integrado en el login, encabezado, favicon, splash e ícono de Expo.
 - Versión web: navegación lateral fija, encabezado de escritorio, menú activo y tarjeta de cuenta; en móvil se conserva la barra inferior.
