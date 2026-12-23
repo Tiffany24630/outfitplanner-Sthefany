@@ -51,16 +51,30 @@ El contenedor sirve la versión web. Los builds nativos de iOS y Android contin�
 
 El repositorio incluye `vercel.json` y `render.yaml` con el build de Expo web (`npm run build:web`) y la carpeta publicada (`dist`). En Vercel importa el repositorio desde GitHub y conserva esos valores. En Render crea un **Static Site**, conecta el mismo repositorio y usa `main`; el blueprint `render.yaml` deja configurado el build automáticamente.
 
-Neon es una base de datos PostgreSQL, no un hosting para este frontend. La versión actual guarda los datos localmente con AsyncStorage. Para conectar Neon de forma segura hace falta añadir una API/backend con autenticación y usar `DATABASE_URL` solo en ese servidor; nunca se debe poner la cadena de conexión de Neon en `App.tsx` ni en variables públicas del frontend.
+Neon es una base de datos PostgreSQL. El backend de esta versión está en `server/` y usa Neon para las cuentas. `DATABASE_URL`, `JWT_SECRET` y el secreto de Cloudinary solo deben existir en el backend; nunca los coloques en `App.tsx`, Vercel o una variable `EXPO_PUBLIC_*`.
 
-## Cuentas demo
+## Configurar backend, Neon y administrador
 
-- Usuario: `demo` / `1234`
-- Administración: `admin` / `admin123`
+1. Crea una base gratuita en [Neon](https://neon.tech), copia su `DATABASE_URL` y úsala únicamente en `server/.env`.
+2. Ejecuta `cd server`, `npm install` y copia `.env.example` como `.env`.
+3. Completa `DATABASE_URL`, `JWT_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `ADMIN_BOOTSTRAP_USERNAME` y `ADMIN_BOOTSTRAP_PASSWORD`. La contraseña del administrador debe tener al menos 12 caracteres.
+4. Ejecuta `npm run bootstrap-admin`. Este comando crea la tabla y deja lista la cuenta administrativa; la contraseña nunca se guarda en texto plano ni se imprime.
+5. Inicia la API con `npm start` y configura el frontend con `EXPO_PUBLIC_API_URL=http://localhost:10000`.
+
+No hay cuentas demo ni registro público. Para crear usuarios usa la sección administrativa o el endpoint protegido del backend.
+
+## Configurar Cloudinary
+
+1. Crea una cuenta gratuita en [Cloudinary](https://cloudinary.com).
+2. En el Dashboard copia `Cloud name`, `API Key` y `API Secret` a `server/.env`.
+3. En Settings → Upload → Upload presets crea `outfitplanner_images`. Puede ser firmado; el backend firma las cargas y fija la carpeta por usuario.
+4. Reinicia el backend. El frontend solicita una firma temporal y sube las imágenes directamente a Cloudinary. El API Secret nunca llega al navegador ni al teléfono.
+
+Las imágenes de prendas se guardan en `outfitplanner/<id-del-usuario>`. La API también valida el propietario antes de permitir eliminar un recurso.
 
 ## Incluido en esta versión
 
-- Login sin registro público y persistencia local con AsyncStorage.
+- Login sin registro público; las credenciales se validan en el backend con JWT y contraseñas con hash bcrypt.
 - Dashboard con los outfits asignados para hoy.
 - Armario: nueva prenda, foto desde galería, búsqueda, categorías, etiquetas y edición.
 - Outfits: nombre, descripción, etiqueta y selección de prendas.
@@ -76,6 +90,6 @@ Neon es una base de datos PostgreSQL, no un hosting para este frontend. La versi
 - Identidad visual: logo de hanger + estrella integrado en el login, encabezado, favicon, splash e ícono de Expo.
 - Versión web: navegación lateral fija, encabezado de escritorio, menú activo y tarjeta de cuenta; en móvil se conserva la barra inferior.
 
-## Siguiente paso para producción
+## Pendiente para producción
 
-La app ya funciona como prototipo local. Para producción se debe conectar un backend seguro (por ejemplo Supabase/Firebase o una API propia) para autenticar usuarios, guardar datos por cuenta, almacenar imágenes en la nube y aplicar permisos administrativos en servidor. La contraseña provisional también debe forzar cambio al primer acceso en ese backend.
+El login, la cuenta administrativa, la firma de imágenes y el almacenamiento de imágenes ya están preparados. El CRUD de prendas, outfits y calendario todavía se conserva localmente en AsyncStorage; para multiusuario real debe migrarse a tablas de Neon y endpoints protegidos. También conviene forzar el cambio de contraseña provisional en el primer inicio de sesión.

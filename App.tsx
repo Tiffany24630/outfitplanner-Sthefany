@@ -13,29 +13,19 @@ function Profile({ c, user, theme, setTheme, palette, setPalette, backgroundImag
       <Text style={[styles.label, { color: c.muted }]}>Fondo de la navegación</Text><Text style={[themeStyles.settingHint, { color: c.muted }]}>Se aplica a la barra inferior móvil y a la barra lateral web.</Text><View style={themeStyles.backgroundActions}><Pressable onPress={onNavBackground} style={[styles.outlineButton, { borderColor: c.accent }]}><Text style={{ color: c.accent }}>{navBackgroundImage ? 'Cambiar fondo' : 'Subir imagen'}</Text></Pressable>{navBackgroundImage && <Pressable onPress={onClearNavBackground} style={[styles.outlineButton, { borderColor: c.line }]}><Text style={{ color: c.muted }}>Quitar fondo</Text></Pressable>}</View>{navBackgroundImage && <View style={[themeStyles.backgroundPreview, { borderColor: c.line }]}><Image source={{ uri: navBackgroundImage }} resizeMode="cover" style={themeStyles.backgroundPreviewImage} /><View style={themeStyles.previewBadge}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Navegación personalizada</Text></View></View>}
     </View><Pressable onPress={onLogout} style={styles.logout}><Text style={{ color: c.accent }}>Cerrar sesión</Text></Pressable></>;
 }
-type User = { id: string; username: string; password: string; name: string; avatar?: string; role: 'admin' | 'user'; temporary?: boolean; active: boolean };
-type Garment = { id: string; name: string; category: string; tag: string; description: string; image?: string; active: boolean };
+type User = { id: string; username: string; password?: string; name: string; avatar?: string; role: 'admin' | 'user'; temporary?: boolean; active: boolean };
+type Garment = { id: string; name: string; category: string; tag: string; description: string; image?: string; imagePublicId?: string; active: boolean };
 type Outfit = { id: string; name: string; description: string; tag: string; garmentIds: string[] };
 type Plan = { id: string; date: string; outfitIds: string[]; note: string };
 type Palette = 'terracotta' | 'sage' | 'plum' | 'ocean' | 'rose' | 'lavender' | 'midnight';
 type Store = { users: User[]; garments: Garment[]; outfits: Outfit[]; plans: Plan[]; theme: 'light' | 'dark'; palette?: Palette; backgroundImage?: string; navBackgroundImage?: string };
 const today = new Date().toISOString().slice(0, 10);
-const id = '';
 const logo = require('./assets/logo.png');
 const seed: Store = {
-  users: [
-    { id: 'admin', username: 'admin', password: 'admin123', name: 'Administración', role: 'admin', active: true },
-    { id: 'demo', username: 'demo', password: '1234', name: 'María López', role: 'user', active: true }
-  ],
-  garments: [
-    { id: 'g1', name: 'Blazer arena', category: 'Abrigos', tag: 'Trabajo', description: 'Blazer ligero para días de oficina.', active: true },
-    { id: 'g2', name: 'Camiseta blanca', category: 'Tops', tag: 'Básico', description: 'Un básico versátil.', active: true },
-    { id: 'g3', name: 'Jeans rectos', category: 'Pantalones', tag: 'Casual', description: '', active: true }
-  ],
-  outfits: [{ id: 'o1', name: 'Lunes minimal', description: 'Cómodo y pulido', tag: 'Trabajo', garmentIds: ['g1', 'g2', 'g3'] }],
-  plans: [{ id: 'p1', date: today, outfitIds: ['o1'], note: 'Reunión de equipo a las 10:00' }],
+  users: [], garments: [], outfits: [], plans: [],
   theme: 'light', palette: 'terracotta'
 };
+const API_URL = process.env.EXPO_PUBLIC_API_URL || '';
 
 const colors = { light: { bg: '#f7f3ef', card: '#fffdfb', ink: '#272321', muted: '#877d76', line: '#e8dfd8', accent: '#a65c4f', soft: '#f1e2dc', gold: '#c98b47' }, dark: { bg: '#1d1a1a', card: '#2b2625', ink: '#fffaf7', muted: '#b8aaa2', line: '#453c39', accent: '#e98d78', soft: '#49332e', gold: '#e4ae68' } };
 const paletteColors: Record<Palette, { light: { accent: string; soft: string; gold: string }; dark: { accent: string; soft: string; gold: string } }> = {
@@ -58,7 +48,7 @@ export default function App() {
   const [modal, setModal] = useState<'garment' | 'outfit' | 'plan' | 'users' | 'profile' | null>(null);
   const [editing, setEditing] = useState<any>(null);
 
-  useEffect(() => { AsyncStorage.getItem('outfit-planner-store').then(raw => { if (raw) setStore(JSON.parse(raw)); setLoaded(true); }); }, []);
+  useEffect(() => { AsyncStorage.getItem('outfit-planner-store').then(raw => { if (raw) { const saved = JSON.parse(raw); saved.users = (saved.users || []).filter((u: User) => !['demo', 'admin'].includes(u.username)); setStore(saved); } setLoaded(true); }); }, []);
   useEffect(() => { if (loaded) AsyncStorage.setItem('outfit-planner-store', JSON.stringify(store)); }, [store, loaded]);
   const c = { ...colors[store.theme], ...paletteColors[store.palette || 'terracotta'][store.theme] };
   const userGarments = store.garments;
@@ -66,10 +56,19 @@ export default function App() {
   const plannedToday = store.plans.find(p => p.date === today);
   const plannedOutfits = userOutfits.filter(o => plannedToday?.outfitIds.includes(o.id));
 
-  const signIn = () => {
-    const found = store.users.find(u => u.username.toLowerCase() === login.username.toLowerCase() && u.password === login.password && u.active);
-    if (!found) return Alert.alert('No pudimos entrar', 'Revisa tu usuario y contraseña.');
-    setSession(found); setShowLogin(false); setTab(found.role === 'admin' ? 'Usuarios' : 'Inicio');
+  const signIn = async () => {
+    if (!API_URL) return Alert.alert('API no configurada', 'Define EXPO_PUBLIC_API_URL con la URL de tu backend antes de iniciar sesión.');
+    try {
+      const response = await fetch(`${API_URL}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(login) });
+      const body = await response.json();
+      if (!response.ok) return Alert.alert('No pudimos entrar', body.error || 'Revisa tu usuario y contraseña.');
+      await AsyncStorage.setItem('outfitplanner-token', body.token);
+      setSession(body.user); setShowLogin(false); setTab(body.user.role === 'admin' ? 'Usuarios' : 'Inicio');
+      if (body.user.role === 'admin') {
+        const usersResponse = await fetch(`${API_URL}/api/admin/users`, { headers: { Authorization: `Bearer ${body.token}` } });
+        if (usersResponse.ok) { const usersBody = await usersResponse.json(); setStore(s => ({ ...s, users: usersBody.users.map((u: any) => ({ id: u.id, username: u.username, name: u.name, avatar: u.avatar_url, role: u.role, temporary: u.temporary_password, active: u.active })) })); }
+      }
+    } catch (error) { Alert.alert('Servidor no disponible', 'Verifica EXPO_PUBLIC_API_URL y que el backend esté encendido.'); }
   };
   const pickImage = async (onDone: (uri: string) => void) => {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.8 });
@@ -77,7 +76,21 @@ export default function App() {
   };
   const pickBackground = () => pickImage(uri => setStore(s => ({ ...s, backgroundImage: uri })));
   const pickNavBackground = () => pickImage(uri => setStore(s => ({ ...s, navBackgroundImage: uri })));
-  const saveGarment = (data: Garment) => { setStore(s => ({ ...s, garments: s.garments.some(g => g.id === data.id) ? s.garments.map(g => g.id === data.id ? data : g) : [...s.garments, data] })); setModal(null); };
+  const uploadToCloudinary = async (uri: string) => {
+    const token = await AsyncStorage.getItem('outfitplanner-token');
+    if (!API_URL || !token || !uri || uri.startsWith('https://res.cloudinary.com/')) return null;
+    const signatureResponse = await fetch(`${API_URL}/api/media/signature`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!signatureResponse.ok) throw new Error('No se pudo firmar la imagen');
+    const signature = await signatureResponse.json();
+    const form = new FormData();
+    form.append('api_key', signature.apiKey); form.append('timestamp', String(signature.timestamp)); form.append('folder', signature.folder); form.append('signature', signature.signature);
+    if (Platform.OS === 'web') { const blob = await (await fetch(uri)).blob(); form.append('file', blob, `outfit-${Date.now()}.jpg`); }
+    else form.append('file', { uri, name: `outfit-${Date.now()}.jpg`, type: 'image/jpeg' } as any);
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${signature.cloudName}/image/upload`, { method: 'POST', body: form });
+    if (!response.ok) throw new Error('Cloudinary rechazó la imagen');
+    return response.json();
+  };
+  const saveGarment = async (data: Garment) => { try { const uploaded = data.image ? await uploadToCloudinary(data.image) : null; const saved = uploaded ? { ...data, image: uploaded.secure_url, imagePublicId: uploaded.public_id } : data; setStore(s => ({ ...s, garments: s.garments.some(g => g.id === saved.id) ? s.garments.map(g => g.id === saved.id ? saved : g) : [...s.garments, saved] })); setModal(null); } catch (error) { Alert.alert('No se pudo subir la imagen', 'Revisa la configuración de Cloudinary y vuelve a intentarlo.'); } };
   const saveOutfit = (data: Outfit) => { setStore(s => ({ ...s, outfits: s.outfits.some(o => o.id === data.id) ? s.outfits.map(o => o.id === data.id ? data : o) : [...s.outfits, data] })); setModal(null); };
   const savePlan = (data: Plan) => { setStore(s => ({ ...s, plans: s.plans.some(p => p.date === data.date) ? s.plans.map(p => p.date === data.date ? data : p) : [...s.plans, data] })); setModal(null); };
 
@@ -89,19 +102,19 @@ export default function App() {
     {Platform.OS === 'web' && <Sidebar c={c} tab={tab} setTab={setTab} session={session} theme={store.theme} navBackgroundImage={store.navBackgroundImage} onProfile={() => setModal('profile')} />}
     <View style={Platform.OS === 'web' ? webStyles.webMain : webStyles.mobileMain}>
       <View style={[styles.topbar, Platform.OS === 'web' && webStyles.webTopbar]}>{Platform.OS === 'web' ? <View><Text style={[webStyles.pageTitle, { color: c.ink }]}>{tab}</Text><Text style={[styles.eyebrow, { color: c.muted }]}>Tu espacio personal de estilo</Text></View> : <Brand c={c} compact subtitle={session?.role === 'admin' ? 'Sthefany SalSua · Administración' : 'Sthefany SalSua'} />}<Pressable onPress={() => setModal('profile')} style={[styles.avatar, { backgroundColor: c.soft }]}>{session?.avatar ? <Image source={{ uri: session.avatar }} style={styles.avatarImg} /> : <Text style={{ color: c.accent, fontWeight: '800' }}>{session?.name?.[0]}</Text>}</Pressable></View>
-      {session?.role === 'admin' ? <AdminView c={c} users={store.users} onNew={() => { setEditing(null); setModal('users'); }} onReset={(u) => { const provisional = 'Outfit' + Math.floor(1000 + Math.random() * 9000); setStore(s => ({ ...s, users: s.users.map(x => x.id === u.id ? { ...x, password: provisional, temporary: true } : x) })); Alert.alert('Contraseña provisional', `${u.username}: ${provisional}`); }} /> : <>
+      {session?.role === 'admin' ? <AdminView c={c} users={store.users} onNew={() => { setEditing(null); setModal('users'); }} onReset={async (u: User) => { const provisional = `Outfit-${Math.random().toString(36).slice(2, 10)}!`; const token = await AsyncStorage.getItem('outfitplanner-token'); const response = await fetch(`${API_URL}/api/admin/users/${u.id}/reset-password`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ password: provisional }) }); if (response.ok) Alert.alert('Contraseña provisional', `${u.username}: ${provisional}\nEntrégala por un canal seguro.`); else Alert.alert('No se pudo resetear', 'Verifica la conexión con el backend.'); }} /> : <>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>{tab === 'Inicio' && <Dashboard c={c} user={session} planned={plannedOutfits} garments={userGarments} onPlan={() => { setEditing(null); setModal('plan'); }} />}{tab === 'Armario' && <Wardrobe c={c} garments={userGarments} onNew={() => { setEditing(null); setModal('garment'); }} onEdit={(g) => { setEditing(g); setModal('garment'); }} />}{tab === 'Outfits' && <Outfits c={c} outfits={userOutfits} garments={userGarments} onNew={() => { setEditing(null); setModal('outfit'); }} onEdit={(o) => { setEditing(o); setModal('outfit'); }} />}{tab === 'Calendario' && <Calendar c={c} plans={store.plans} outfits={userOutfits} onEdit={(p) => { setEditing(p); setModal('plan'); }} />}{tab === 'Maniquí' && <Mannequin c={c} garments={userGarments} />}{tab === 'Perfil' && <Profile c={c} user={session} theme={store.theme} setTheme={theme => setStore(s => ({ ...s, theme }))} palette={store.palette || 'terracotta'} setPalette={palette => setStore(s => ({ ...s, palette }))} backgroundImage={store.backgroundImage} onBackground={pickBackground} onClearBackground={() => setStore(s => ({ ...s, backgroundImage: undefined }))} navBackgroundImage={store.navBackgroundImage} onNavBackground={pickNavBackground} onClearNavBackground={() => setStore(s => ({ ...s, navBackgroundImage: undefined }))} onEdit={() => setModal('profile')} onLogout={() => { setSession(null); setShowLogin(true); }} />}</ScrollView>
         {Platform.OS !== 'web' && <View style={[styles.nav, { backgroundColor: c.card, borderColor: c.line }]}>{store.navBackgroundImage && <><Image pointerEvents="none" source={{ uri: store.navBackgroundImage }} resizeMode="cover" style={navStyles.image} /><View pointerEvents="none" style={[navStyles.overlay, { backgroundColor: store.theme === 'dark' ? 'rgba(43,38,37,.84)' : 'rgba(255,253,251,.86)' }]} /></>}{[['Inicio', '⌂'], ['Armario', '▦'], ['Outfits', '✦'], ['Calendario', '□'], ['Maniquí', '♙'], ['Perfil', '◉']].map(([label, icon]) => <Pressable key={label} onPress={() => setTab(label)} style={styles.navItem}><Text style={[styles.navIcon, { color: tab === label ? c.accent : c.muted }]}>{icon}</Text><Text style={[styles.navLabel, { color: tab === label ? c.accent : c.muted }]}>{label}</Text></Pressable>)}</View>}
       </>}
     </View>
-    <EditorModal type={modal} editing={editing} c={c} garments={userGarments} outfits={userOutfits} onClose={() => setModal(null)} onGarment={saveGarment} onOutfit={saveOutfit} onPlan={savePlan} user={session} onUser={(u: User) => { setStore(s => ({ ...s, users: s.users.map(x => x.id === u.id ? u : x) })); setSession(u); setModal(null); }} onNewUser={(u: User) => { setStore(s => ({ ...s, users: [...s.users, u] })); setModal(null); }} onPick={pickImage} /></View>;
+    <EditorModal type={modal} editing={editing} c={c} garments={userGarments} outfits={userOutfits} onClose={() => setModal(null)} onGarment={saveGarment} onOutfit={saveOutfit} onPlan={savePlan} user={session} onUser={async (u: User) => { try { const token = await AsyncStorage.getItem('outfitplanner-token'); const uploaded = u.avatar ? await uploadToCloudinary(u.avatar) : null; const response = await fetch(`${API_URL}/api/auth/profile`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ name: u.name, username: u.username, password: u.password, avatar: uploaded?.secure_url || u.avatar }) }); const body = await response.json(); if (!response.ok) return Alert.alert('No se pudo actualizar el perfil', body.error || 'Verifica el backend.'); setSession(body.user); setModal(null); } catch (error) { Alert.alert('No se pudo actualizar el perfil', 'Verifica la conexión con el backend.'); } }} onNewUser={async (u: User) => { const token = await AsyncStorage.getItem('outfitplanner-token'); const response = await fetch(`${API_URL}/api/admin/users`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ name: u.name, username: u.username, password: u.password }) }); if (!response.ok) { const body = await response.json().catch(() => ({})); return Alert.alert('No se pudo crear la cuenta', body.error || 'Verifica el backend.'); } const body = await response.json(); setStore(s => ({ ...s, users: [...s.users, { ...body.user, active: true }] })); setModal(null); }} onPick={pickImage} /></View>;
 }
 
 function Brand({ c, compact = false, subtitle = 'Sthefany SalSua' }: any) { return <View style={[styles.brandLockup, compact && styles.brandLockupCompact]}><Image source={logo} style={compact ? styles.logoSmall : styles.logoLarge} /><View><Text style={[styles.brand, compact && styles.brandCompact, { color: c.ink }]}>outfit<Text style={{ color: c.accent }}>planner</Text></Text><Text style={[styles.eyebrow, { color: c.muted }]}>{subtitle}</Text></View></View>; }
 
 function Sidebar({ c, tab, setTab, session, theme, navBackgroundImage, onProfile }: any) { const items = session?.role === 'admin' ? [['Usuarios', '♙']] : [['Inicio', '⌂'], ['Armario', '▦'], ['Outfits', '✦'], ['Calendario', '□'], ['Maniquí', '♙']]; return <View style={[webStyles.sidebar, { backgroundColor: c.card, borderColor: c.line }]}>{navBackgroundImage && <><Image pointerEvents="none" source={{ uri: navBackgroundImage }} resizeMode="cover" style={navStyles.sidebarImage} /><View pointerEvents="none" style={[navStyles.sidebarOverlay, { backgroundColor: theme === 'dark' ? 'rgba(43,38,37,.86)' : 'rgba(255,253,251,.88)' }]} /></>}<Brand c={c} subtitle="Sthefany SalSua" /><View style={webStyles.sidebarRule} /> <Text style={[webStyles.sideCaption, { color: c.muted }]}>MENÚ PRINCIPAL</Text><View style={webStyles.sidebarLinks}>{items.map(([label, icon]) => <Pressable key={label} onPress={() => setTab(label)} style={[webStyles.sideLink, tab === label && { backgroundColor: c.soft }]}><Text style={[webStyles.sideIcon, { color: tab === label ? c.accent : c.muted }]}>{icon}</Text><Text style={[webStyles.sideLabel, { color: tab === label ? c.accent : c.ink }]}>{label}</Text>{tab === label && <View style={[webStyles.sideActive, { backgroundColor: c.accent }]} />}</Pressable>)}</View><View style={webStyles.sidebarBottom}><Pressable onPress={() => { setTab('Perfil'); onProfile(); }} style={[webStyles.sideLink, tab === 'Perfil' && { backgroundColor: c.soft }]}><Text style={[webStyles.sideIcon, { color: tab === 'Perfil' ? c.accent : c.muted }]}>◉</Text><Text style={[webStyles.sideLabel, { color: tab === 'Perfil' ? c.accent : c.ink }]}>Mi perfil</Text></Pressable><View style={[webStyles.sideUser, { backgroundColor: c.soft }]}><View style={[webStyles.sideUserAvatar, { backgroundColor: c.accent }]}><Text style={{ color: '#fff', fontWeight: '800' }}>{session?.name?.[0]}</Text></View><View style={{ flex: 1 }}><Text style={[webStyles.sideUserName, { color: c.ink }]} numberOfLines={1}>{session?.name}</Text><Text style={[webStyles.sideUserRole, { color: c.muted }]}>Cuenta personal</Text></View></View></View></View>; }
 
-function Login({ c, login, setLogin, signIn }: any) { return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.login, { backgroundColor: c.bg }]}><View style={styles.loginMark}><Brand c={c} /></View><View style={[styles.loginCard, { backgroundColor: c.card }]}><Text style={[styles.h1, { color: c.ink }]}>Bienvenido de vuelta</Text><Text style={[styles.body, { color: c.muted }]}>Inicia sesión para organizar tus looks.</Text><TextInput placeholder="Usuario" placeholderTextColor={c.muted} value={login.username} onChangeText={(v: string) => setLogin({ ...login, username: v })} autoCapitalize="none" style={[styles.input, { color: c.ink, borderColor: c.line }]} /><TextInput placeholder="Contraseña" placeholderTextColor={c.muted} value={login.password} onChangeText={(v: string) => setLogin({ ...login, password: v })} secureTextEntry style={[styles.input, { color: c.ink, borderColor: c.line }]} /><Pressable onPress={signIn} style={[styles.primary, { backgroundColor: c.accent }]}><Text style={styles.primaryText}>Entrar</Text></Pressable><Text style={[styles.hint, { color: c.muted }]}>Demo usuario: demo / 1234 · Admin: admin / admin123</Text></View></KeyboardAvoidingView>; }
+function Login({ c, login, setLogin, signIn }: any) { return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.login, { backgroundColor: c.bg }]}><View style={styles.loginMark}><Brand c={c} /></View><View style={[styles.loginCard, { backgroundColor: c.card }]}><Text style={[styles.h1, { color: c.ink }]}>Bienvenido de vuelta</Text><Text style={[styles.body, { color: c.muted }]}>Inicia sesión para organizar tus looks.</Text><TextInput placeholder="Usuario" placeholderTextColor={c.muted} value={login.username} onChangeText={(v: string) => setLogin({ ...login, username: v })} autoCapitalize="none" style={[styles.input, { color: c.ink, borderColor: c.line }]} /><TextInput placeholder="Contraseña" placeholderTextColor={c.muted} value={login.password} onChangeText={(v: string) => setLogin({ ...login, password: v })} secureTextEntry style={[styles.input, { color: c.ink, borderColor: c.line }]} /><Pressable onPress={signIn} style={[styles.primary, { backgroundColor: c.accent }]}><Text style={styles.primaryText}>Entrar</Text></Pressable><Text style={[styles.hint, { color: c.muted }]}>El acceso es creado por la administración.</Text></View></KeyboardAvoidingView>; }
 
 function Dashboard({ c, user, planned, garments, onPlan }: any) { return <><Text style={[styles.kicker, { color: c.accent }]}>HOY · {new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}</Text><Text style={[styles.h1, { color: c.ink }]}>Hola, {user.name.split(' ')[0]} <Text>✦</Text></Text><Text style={[styles.body, { color: c.muted }]}>Estos son tus planes para hoy.</Text><View style={[styles.hero, { backgroundColor: c.soft }]}><Text style={[styles.heroTitle, { color: c.ink }]}>{planned.length ? `${planned.length} outfit${planned.length > 1 ? 's' : ''} planeado${planned.length > 1 ? 's' : ''}` : 'Tu día está libre'}</Text><Text style={[styles.body, { color: c.muted }]}>{planned.length ? 'Todo listo para salir con estilo.' : 'Elige un conjunto para comenzar a planificar.'}</Text><Pressable onPress={onPlan} style={[styles.smallButton, { backgroundColor: c.accent }]}><Text style={styles.primaryText}>{planned.length ? 'Editar planes' : 'Planificar hoy'}</Text></Pressable></View><Text style={[styles.sectionTitle, { color: c.ink }]}>Outfits de hoy</Text>{planned.length ? planned.map((o: Outfit) => <View key={o.id} style={[styles.listCard, { backgroundColor: c.card, borderColor: c.line }]}><View style={[styles.outfitIcon, { backgroundColor: c.soft }]}><Text>✦</Text></View><View style={{ flex: 1 }}><Text style={[styles.cardTitle, { color: c.ink }]}>{o.name}</Text><Text style={[styles.body, { color: c.muted }]}>{o.garmentIds.length} prendas · {o.tag || 'Sin etiqueta'}</Text></View><Text style={{ color: c.accent }}>›</Text></View>) : <Empty c={c} text="Todavía no hay outfits asignados." />}</>; }
 
@@ -115,8 +128,9 @@ function Calendar({ c, plans, outfits, onEdit }: any) { const [month, setMonth] 
 function DraggableGarment({ g, c, position, onChange, onRemove }: any) {
   const [pos, setPos] = useState(position);
   const start = useRef(position);
-  useEffect(() => setPos(position), [position.x, position.y]);
-  const responder = useRef(PanResponder.create({ onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderGrant: () => { start.current = pos; }, onPanResponderMove: (_, gesture) => setPos({ x: start.current.x + gesture.dx, y: start.current.y + gesture.dy }), onPanResponderRelease: () => onChange(pos) })).current;
+  const current = useRef(position);
+  useEffect(() => { setPos(position); current.current = position; }, [position.x, position.y]);
+  const responder = useRef(PanResponder.create({ onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderGrant: () => { start.current = current.current; }, onPanResponderMove: (_, gesture) => { const next = { x: Math.max(8, Math.min(190, start.current.x + gesture.dx)), y: Math.max(12, Math.min(290, start.current.y + gesture.dy)) }; current.current = next; setPos(next); }, onPanResponderRelease: () => onChange(current.current) })).current;
   return <View {...responder.panHandlers} style={[tryOnStyles.dragItem, { left: pos.x, top: pos.y }]}><View style={[tryOnStyles.dragHandle, { backgroundColor: c.accent }]}><Text style={{ color: '#fff', fontSize: 10 }}>↕</Text></View>{g.image ? <Image source={{ uri: g.image }} resizeMode="contain" style={tryOnStyles.dragImage} /> : <View style={[tryOnStyles.dragImage, { backgroundColor: c.soft }]}><Text style={{ color: c.accent }}>✦</Text></View>}<Pressable onPress={onRemove} style={tryOnStyles.removeDrag}><Text style={{ color: '#fff', fontWeight: '800' }}>×</Text></Pressable></View>;
 }
 
